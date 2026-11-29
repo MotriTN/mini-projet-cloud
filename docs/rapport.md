@@ -196,7 +196,7 @@ Déploiement sur la plateforme PaaS **Render** (offre gratuite) : le fichier `re
 
 - **Dépôt GitHub** : `https://github.com/MotriTN/mini-projet-cloud`
 - **URL publique** : `https://motritn-pme-catalogue.onrender.com`
-- *Capture 3 : service déployé sur Render (statut « Live »).*
+- ![Capture 3 : déploiement Render réussi (statut « live » renvoyé par l'API Render) et service en ligne en HTTPS.](captures/capture3.png)
 - ![Capture 4 : application dans le navigateur.](captures/capture4.png)
 
 # PARTIE 4 — Architecture microservices
@@ -280,7 +280,7 @@ Les **3 services** sont déployés comme **3 conteneurs séparés** sur **Render
 2. Ajouter dans l'onglet *Environment* du service Render `motritn-pme-catalogue` les variables `SUPABASE_URL` et `SUPABASE_KEY` (clé `service_role`, côté serveur uniquement).
 3. `GET /health` renvoie alors `"storage": "supabase"`, et le stock est persistant.
 
-*Capture 7 : table `products` dans Supabase et `/health` du catalogue.*
+*Option décrite mais non déployée dans ce prototype : le catalogue fonctionne avec son stockage JSON (`"storage": "json"`). Le code est prêt ; il suffit d'ajouter les deux variables pour basculer sur Supabase.*
 
 ## Option B — Orchestration avec Docker Compose
 
