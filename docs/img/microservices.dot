@@ -1,0 +1,9 @@
+digraph G { rankdir=LR; fontname="Helvetica"; node[fontname="Helvetica",shape=box,style="rounded,filled"]; edge[fontname="Helvetica",fontsize=10];
+label="Architecture microservices déployée"; labelloc=t; fontsize=18;
+client[label="Client\n(navigateur / Postman)",shape=ellipse,fillcolor="#fff3e0"];
+subgraph cluster_c{label="Space Docker : pme-catalogue";style="rounded,filled";fillcolor="#e8f5e9"; c[label="Catalogue (Flask)\nGET /products\nGET /products/{id}\nPOST /products/{id}/reserve",fillcolor="#ffffff"]; cj[label="products.json\n(ou Supabase)",shape=cylinder,fillcolor="#ffffff"]; c->cj;}
+subgraph cluster_o{label="Space Docker : pme-commandes";style="rounded,filled";fillcolor="#e3f2fd"; o[label="Commandes (Flask)\nPOST /orders\nGET /orders",fillcolor="#ffffff"]; oj[label="orders.db\n(SQLite)",shape=cylinder,fillcolor="#ffffff"]; o->oj;}
+subgraph cluster_n{label="Space Docker : pme-notifications";style="rounded,filled";fillcolor="#fce4ec"; n[label="Notifications (Flask)\nPOST /notify\nGET /notifications",fillcolor="#ffffff"]; nj[label="notifications.json",shape=cylinder,fillcolor="#ffffff"]; n->nj;}
+sb[label="Supabase PostgreSQL\n(bonus A)",shape=cylinder,fillcolor="#e1f5fe"];
+client->o[label="1. POST /orders"]; o->c[label="2. GET /products/{id}\n3. POST /reserve"]; o->n[label="4. POST /notify"]; client->c[label="GET /products",style=dashed]; cj->sb[style=dotted,dir=none];
+}

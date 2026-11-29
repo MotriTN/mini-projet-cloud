@@ -1,0 +1,27 @@
+# Bonus B - lance les 3 microservices en une seule commande :
+#   docker compose up --build
+# Catalogue     -> http://localhost:7861
+# Commandes     -> http://localhost:7862
+# Notifications -> http://localhost:7863
+services:
+  catalogue:
+    build: ./catalogue
+    ports: ["7861:7860"]
+    environment:
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_KEY: ${SUPABASE_KEY:-}
+
+  notifications:
+    build: ./notifications
+    ports: ["7863:7860"]
+    environment:
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+
+  commandes:
+    build: ./commandes
+    ports: ["7862:7860"]
+    environment:
+      # Dans le réseau Docker, les services se joignent par leur nom
+      CATALOGUE_URL: http://catalogue:7860
+      NOTIFICATIONS_URL: http://notifications:7860
+    depends_on: [catalogue, notifications]

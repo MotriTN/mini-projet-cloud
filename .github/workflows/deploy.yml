@@ -1,0 +1,50 @@
+# Bonus C - CI/CD : tests -> build des images Docker -> déploiement sur Hugging Face Spaces
+# Secrets requis (Settings > Secrets and variables > Actions) :
+#   HF_TOKEN      : token Hugging Face avec droit "Write"
+#   HF_USERNAME   : votre nom d'utilisateur Hugging Face
+name: CI/CD microservices
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [catalogue, commandes, notifications]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r ${{ matrix.service }}/requirements.txt pytest
+      - run: pytest -q ${{ matrix.service }}/tests
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [catalogue, commandes, notifications]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t ${{ matrix.service }}:${{ github.sha }} ./${{ matrix.service }}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install huggingface_hub
+      - name: Déployer les 3 Spaces
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_USERNAME: ${{ secrets.HF_USERNAME }}
+        run: python scripts/deploy_hf.py
