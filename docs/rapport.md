@@ -8,7 +8,7 @@ lang: fr
 
 # Introduction
 
-Une PME tunisienne de vente en ligne de produits artisanaux (cosmétiques naturels, huiles essentielles, savons) souhaite moderniser son infrastructure. En tant que consultants juniors en transformation digitale, nous proposons une migration vers le Cloud fondée sur une architecture microservices, et nous la démontrons par un prototype déployé exclusivement sur des ressources gratuites (Oracle Cloud Always Free, Hugging Face Spaces, Supabase, GitHub, GitHub Actions).
+Une PME tunisienne de vente en ligne de produits artisanaux (cosmétiques naturels, huiles essentielles, savons) souhaite moderniser son infrastructure. En tant que consultants juniors en transformation digitale, nous proposons une migration vers le Cloud fondée sur une architecture microservices, et nous la démontrons par un prototype déployé exclusivement sur des ressources gratuites (Oracle Cloud Always Free, Render, Supabase, GitHub, GitHub Actions).
 
 Ce dossier comprend : (1) le diagnostic et le choix du modèle Cloud, (2) la création d'une VM IaaS, (3) le déploiement d'un conteneur Docker, (4) la conception et le déploiement de l'architecture microservices, ainsi que les trois activités bonus.
 
@@ -72,7 +72,7 @@ Ce dossier comprend : (1) le diagnostic et le choix du modèle Cloud, (2) la cr�
 
 Nous recommandons le **Cloud public**, pour les raisons suivantes :
 
-- **Budget** : la PME n'a pas les moyens d'investir dans un datacenter privé. Le Cloud public transforme les coûts fixes (CAPEX) en coûts variables (OPEX) et propose des offres gratuites suffisantes pour démarrer (Oracle Always Free, Supabase Free, Hugging Face Spaces, Render).
+- **Budget** : la PME n'a pas les moyens d'investir dans un datacenter privé. Le Cloud public transforme les coûts fixes (CAPEX) en coûts variables (OPEX) et propose des offres gratuites suffisantes pour démarrer (Oracle Always Free, Supabase Free, Render).
 - **Flexibilité** : le problème principal (site qui plante lors des pics) est résolu par l'élasticité native du Cloud public : on ajoute des instances pendant le Ramadan et on les retire ensuite.
 - **Sécurité** : la sécurité physique, les correctifs d'infrastructure et la redondance sont assurés par le fournisseur, souvent mieux qu'en interne. Les données clients ne sont pas d'une sensibilité extrême (pas de données de santé ni bancaires stockées : le paiement est délégué à une passerelle comme Konnect ou Flouci), ce qui ne justifie pas un cloud privé.
 - **Compétences internes** : avec 2 développeurs et aucun administrateur système, les services managés réduisent fortement la charge d'exploitation.
@@ -90,7 +90,7 @@ Le cloud hybride pourrait être envisagé plus tard si la PME devait conserver d
 
 | Besoin | Modèle | Solution proposée | Justification |
 |---|---|---|---|
-| BF1-BF2 : Catalogue et commandes (site e-commerce) | **PaaS / CaaS** | Hugging Face Spaces (Docker) ou Render | On déploie un conteneur sans gérer l'OS ni le serveur ; HTTPS et redéploiement automatiques. |
+| BF1-BF2 : Catalogue et commandes (site e-commerce) | **PaaS / CaaS** | Render (Docker) | On déploie un conteneur sans gérer l'OS ni le serveur ; HTTPS et redéploiement automatiques. |
 | BF3 : Email de confirmation | **FaaS** (cible) / PaaS (prototype) | Fonction serverless (Supabase Edge Functions, AWS Lambda) + API email (Resend) | Code exécuté uniquement à chaque commande : facturation à l'appel, mise à l'échelle automatique. |
 | Stockage des produits, clients, commandes | **DBaaS** | Supabase (PostgreSQL) ou MongoDB Atlas | Base managée : sauvegardes, haute disponibilité et mises à jour gérées par le fournisseur. Corrige la perte de données. |
 | BF4 : Newsletters | **SaaS** | Brevo ou Mailchimp | Logiciel prêt à l'emploi pour le community manager, aucune ligne de code. |
@@ -161,7 +161,7 @@ API REST **Python Flask** : le **Service Catalogue** (`catalogue/`). Elle expose
 
 ```dockerfile
 FROM python:3.12-slim
-RUN useradd -m -u 1000 user          # Hugging Face exécute le conteneur avec l'UID 1000
+RUN useradd -m -u 1000 user          # utilisateur non-root (UID 1000)
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
@@ -172,7 +172,7 @@ EXPOSE 7860
 CMD ["sh", "-c", "gunicorn -b 0.0.0.0:${PORT} -w 2 --timeout 60 app:app"]
 ```
 
-Choix techniques : image `slim` (légère), utilisateur non-root (sécurité, et exigence de Hugging Face), serveur WSGI **gunicorn** pour la production, port **7860** (port attendu par Hugging Face Spaces, déclaré par `app_port` dans le README du Space).
+Choix techniques : image `slim` (légère), utilisateur non-root (sécurité), serveur WSGI **gunicorn** pour la production, port lu dans la variable `PORT` (7860 par défaut ; Render injecte sa propre valeur) : la même image fonctionne partout.
 
 ## Test local puis déploiement
 
@@ -182,14 +182,16 @@ docker build -t mon-app .
 docker run -p 7860:7860 mon-app      # http://localhost:7860
 ```
 
-Déploiement : création d'un Space avec le SDK **Docker**, puis envoi du code (`git push` ou script `scripts/deploy_hf.py`). Le build se lance automatiquement.
+Déploiement sur la plateforme PaaS **Render** (offre gratuite) : le fichier `render.yaml` (*Blueprint*) décrit les 3 services Docker. Render construit l'image à partir du Dockerfile du dépôt GitHub et fournit une URL HTTPS.
+
+> Remarque : Hugging Face Spaces était prévu initialement, mais l'hébergement de Spaces Docker exige désormais un abonnement PRO (erreur `402 Payment Required`). Nous avons donc choisi Render, gratuit et équivalent (PaaS/CaaS Docker). Le script `scripts/deploy_hf.py` reste dans le dépôt pour une équipe disposant d'un compte PRO.
 
 ## Résultats
 
-- **Dépôt GitHub** : `https://github.com/<utilisateur>/mini-projet-cloud`
-- **URL publique** : `https://<utilisateur>-pme-catalogue.hf.space`
-- *Capture 3 : build réussi sur Hugging Face (statut « Running »).*
-- *Capture 4 : application dans le navigateur.*
+- **Dépôt GitHub** : `https://github.com/MotriTN/mini-projet-cloud`
+- **URL publique** : `https://motritn-pme-catalogue.onrender.com`
+- *Capture 3 : service déployé sur Render (statut « Live »).*
+- ![Capture 4 : application dans le navigateur.](captures/capture4.png)
 
 # PARTIE 4 — Architecture microservices
 
@@ -197,11 +199,11 @@ Déploiement : création d'un Space avec le SDK **Docker**, puis envoi du code (
 
 ![Architecture microservices déployée](img/microservices.png)
 
-| Service | Rôle | Endpoints | Stockage | Space |
+| Service | Rôle | Endpoints | Stockage | Service Render |
 |---|---|---|---|---|
-| **Catalogue** | Gérer la liste des produits et le stock | `GET /products`, `GET /products/{id}`, `POST /products/{id}/reserve`, `GET /health` | `products.json` (ou Supabase) | `pme-catalogue` |
-| **Commandes** | Gérer le panier et les commandes | `POST /orders`, `GET /orders`, `GET /orders/{id}` | `orders.db` (SQLite) | `pme-commandes` |
-| **Notifications** | Envoyer les emails de confirmation | `POST /notify`, `GET /notifications` | `notifications.json` | `pme-notifications` |
+| **Catalogue** | Gérer la liste des produits et le stock | `GET /products`, `GET /products/{id}`, `POST /products/{id}/reserve`, `GET /health` | `products.json` (ou Supabase) | `motritn-pme-catalogue` |
+| **Commandes** | Gérer le panier et les commandes | `POST /orders`, `GET /orders`, `GET /orders/{id}` | `orders.db` (SQLite) | `motritn-pme-commandes` |
+| **Notifications** | Envoyer les emails de confirmation | `POST /notify`, `GET /notifications` | `notifications.json` | `motritn-pme-notifications` |
 
 Chaque service possède **son propre Dockerfile**, **son propre stockage** (principe *database per service*) et **une API REST**.
 
@@ -209,7 +211,7 @@ Chaque service possède **son propre Dockerfile**, **son propre stockage** (prin
 
 - **Catalogue** : il expose les produits artisanaux de la PME. L'endpoint `reserve` décrémente le stock de manière contrôlée (refus avec le code 409 si le stock est insuffisant). Avec les variables `SUPABASE_URL` et `SUPABASE_KEY`, les données sont lues dans PostgreSQL au lieu du fichier JSON.
 - **Commandes** : il reçoit une commande `{email, items:[{product_id, quantity}]}`. Pour chaque article, il **appelle le Catalogue en HTTP** pour vérifier l'existence et le stock, calcule le total, réserve le stock, enregistre la commande dans SQLite, puis **appelle le service Notifications**. Une panne du service Notifications ne bloque pas la commande (`notified: false`) : c'est un exemple de résilience.
-- **Notifications** : il journalise chaque email dans `notifications.json`. Les Spaces gratuits bloquant le SMTP, l'envoi est simulé par défaut. Avec `RESEND_API_KEY`, il est réellement envoyé via l'API HTTP de Resend.
+- **Notifications** : il journalise chaque email dans `notifications.json`. Les hébergeurs gratuits bloquant le SMTP, l'envoi est simulé par défaut. Avec `RESEND_API_KEY`, il est réellement envoyé via l'API HTTP de Resend.
 
 ### Flux de communication (exemple)
 
@@ -223,7 +225,7 @@ Client ◀── 201 {id, total, status:"confirmée", notified:true}
 Exemple de requête (Postman) :
 
 ```http
-POST https://<utilisateur>-pme-commandes.hf.space/orders
+POST https://motritn-pme-commandes.onrender.com/orders
 Content-Type: application/json
 
 {"email": "client@example.tn", "items": [{"product_id": 1, "quantity": 2}, {"product_id": 2, "quantity": 1}]}
@@ -241,13 +243,13 @@ Après cette commande, `GET /products/1` sur le Catalogue indique un stock pass�
 
 ## 4.2 Déploiement (100 % gratuit)
 
-Les **3 services** sont déployés comme **3 conteneurs séparés** sur Hugging Face Spaces (SDK Docker). Le service Commandes connaît les autres services via des variables d'environnement (`CATALOGUE_URL`, `NOTIFICATIONS_URL`), configurées automatiquement par le script de déploiement. Le même code fonctionne donc en local avec Docker Compose et dans le Cloud.
+Les **3 services** sont déployés comme **3 conteneurs séparés** sur **Render** (web services Docker, région Frankfurt, offre gratuite). Le service Commandes connaît les autres services via des variables d'environnement (`CATALOGUE_URL`, `NOTIFICATIONS_URL`), définies dans `render.yaml`. Le même code fonctionne donc en local avec Docker Compose et dans le Cloud.
 
-- Catalogue : `https://<utilisateur>-pme-catalogue.hf.space`
-- Commandes : `https://<utilisateur>-pme-commandes.hf.space`
-- Notifications : `https://<utilisateur>-pme-notifications.hf.space`
-- *Capture 5 : Postman, `POST /orders` → réponse 201.*
-- *Capture 6 : `GET /products/1` montrant le stock décrémenté, et `GET /notifications`.*
+- Catalogue : `https://motritn-pme-catalogue.onrender.com`
+- Commandes : `https://motritn-pme-commandes.onrender.com`
+- Notifications : `https://motritn-pme-notifications.onrender.com`
+- ![Capture 5 : requête `POST /orders` → réponse 201.](captures/capture5.png)
+- ![Capture 6 : `GET /products/1` montrant le stock décrémenté, et `GET /notifications`.](captures/capture6.png)
 
 ## 4.3 Choix technologiques
 
@@ -255,21 +257,21 @@ Les **3 services** sont déployés comme **3 conteneurs séparés** sur Hugging 
 |---|---|
 | **Python / Flask** | Framework léger, idéal pour des microservices REST simples ; courbe d'apprentissage faible pour les 2 développeurs. |
 | **Gunicorn** | Serveur WSGI de production, plusieurs workers. |
-| **Docker** | Portabilité : même image en local (Docker Desktop), sur la VM Oracle et sur Hugging Face. |
+| **Docker** | Portabilité : même image en local (Docker Desktop), sur la VM Oracle et sur Render. |
 | **JSON / SQLite** | Stockage par service, sans serveur, conforme au sujet. SQLite apporte des transactions pour les commandes. |
 | **Communication HTTP synchrone (REST)** | Simple et lisible pour un prototype. En production, une file de messages (RabbitMQ, Pub/Sub) découplerait les notifications. |
-| **Hugging Face Spaces** | Hébergement Docker gratuit avec HTTPS et build automatique. |
+| **Render** | Hébergement Docker gratuit (PaaS) avec HTTPS, build depuis GitHub et déploiement par API. |
 | **Variables d'environnement** | Configuration selon les principes « 12-factor » : aucune URL ni secret dans le code. |
 | **Tests pytest + GitHub Actions** | Qualité et déploiement automatisé à chaque `push`. |
 
-**Limites du prototype :** le stockage fichier des Spaces gratuits est éphémère (réinitialisé au redémarrage), d'où l'intérêt du bonus A avec Supabase. Les Spaces gratuits se mettent aussi en veille après une période d'inactivité, ce qui allonge le premier appel.
+**Limites du prototype :** le stockage fichier des services gratuits Render est éphémère (réinitialisé au redémarrage), d'où l'intérêt du bonus A avec Supabase. Les services gratuits se mettent aussi en veille (après 15 min) après une période d'inactivité, ce qui allonge le premier appel.
 
 # Activités bonus
 
 ## Option A — Base de données Cloud (Supabase PostgreSQL)
 
 1. Créer un projet Supabase, puis exécuter `supabase/schema.sql` dans le SQL Editor. Ce script crée la table `products`, active la RLS et insère les produits.
-2. Ajouter dans les *Settings* du Space `pme-catalogue` les secrets `SUPABASE_URL` et `SUPABASE_KEY` (clé `service_role`, côté serveur uniquement).
+2. Ajouter dans l'onglet *Environment* du service Render `motritn-pme-catalogue` les variables `SUPABASE_URL` et `SUPABASE_KEY` (clé `service_role`, côté serveur uniquement).
 3. `GET /health` renvoie alors `"storage": "supabase"`, et le stock est persistant.
 
 *Capture 7 : table `products` dans Supabase et `/health` du catalogue.*
@@ -282,7 +284,7 @@ docker compose up --build
 
 Cette commande lance les 3 services (Catalogue sur 7861, Commandes sur 7862, Notifications sur 7863). Dans le réseau Docker, les services se joignent par leur nom (`http://catalogue:7860`).
 
-*Capture 8 : `docker compose ps` avec les 3 conteneurs « running ».*
+![Capture 8 : `docker compose ps` avec les 3 conteneurs « running ».](captures/capture8.png)
 
 ## Option C — CI/CD avec GitHub Actions
 
@@ -290,9 +292,9 @@ Le workflow `.github/workflows/deploy.yml` s'exécute à chaque `push` sur `main
 
 1. **test** : `pytest` pour chaque service (matrice de 3 jobs, 11 tests) ;
 2. **build** : construction des 3 images Docker ;
-3. **deploy** : création et mise à jour des 3 Spaces via `scripts/deploy_hf.py`, avec les secrets `HF_TOKEN` et `HF_USERNAME`.
+3. **deploy** : redéploiement des 3 services Render via l'API Render (`scripts/deploy_render.py`, secret `RENDER_API_KEY`) ; le job attend que chaque service soit « live ».
 
-*Capture 9 : exécution réussie (verte) dans l'onglet Actions.*
+![Capture 9 : exécution réussie (verte) dans l'onglet Actions.](captures/capture9.png)
 
 # Conclusion
 

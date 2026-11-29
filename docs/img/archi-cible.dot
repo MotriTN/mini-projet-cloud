@@ -2,7 +2,7 @@ digraph G { rankdir=LR; fontname="Helvetica"; node[fontname="Helvetica",shape=bo
 label="Architecture cible - Cloud public (PME e-business)"; labelloc=t; fontsize=18;
 clients[label="Clients\n(web / mobile)",shape=ellipse,fillcolor="#fff3e0"];
 staff[label="Employés PME\n(dev, commercial, CM, compta)",shape=ellipse,fillcolor="#fff3e0"];
-subgraph cluster_paas{label="PaaS / CaaS - Hugging Face Spaces ou Render (auto-scaling, HTTPS)";style="rounded,filled";fillcolor="#e8f5e9";
+subgraph cluster_paas{label="PaaS / CaaS - Render (Docker) (auto-scaling, HTTPS)";style="rounded,filled";fillcolor="#e8f5e9";
  cat[label="Service Catalogue\nGET /products"]; cmd[label="Service Commandes\nPOST /orders"]; notif[label="Service Notifications\nPOST /notify"];}
 subgraph cluster_db{label="DBaaS";style="rounded,filled";fillcolor="#e3f2fd"; sb[label="Supabase\nPostgreSQL managé\n(sauvegardes auto)",shape=cylinder];}
 subgraph cluster_iaas{label="IaaS - Oracle Cloud Always Free";style="rounded,filled";fillcolor="#ede7f6"; vm[label="VM Ubuntu 22.04 ARM\n2 OCPU / 12 Go\nDocker (admin, tests, batch)"];}
