@@ -1,4 +1,4 @@
-﻿---
+---
 title: "Cloudifier une PME e-business avec une architecture microservices"
 subtitle: "Mini-projet Cloud Computing — 3ème année E-business — Enseignant : M. Kais LOUKIL"
 author: "Groupe : NOM Prénom 1 · NOM Prénom 2 · NOM Prénom 3 · NOM Prénom 4"
