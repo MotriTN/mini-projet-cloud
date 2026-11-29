@@ -302,6 +302,16 @@ Le workflow `.github/workflows/deploy.yml` s'exécute à chaque `push` sur `main
 
 ![Capture 9 : exécution réussie (verte) dans l'onglet Actions.](captures/capture9.png)
 
+# Utilisation de l'IA
+
+Ce projet a été réalisé avec l'aide d'un assistant IA (**Claude Code**, Anthropic), utilisé dans le terminal comme outil d'accompagnement :
+
+- **Rédaction et code** : aide à l'écriture des microservices, des Dockerfiles, du fichier Docker Compose, du workflow GitHub Actions et d'une première version de ce rapport.
+- **Déploiement et dépannage** : exécution des tests, diagnostic des erreurs (secret GitHub vide, Hugging Face devenu payant pour les Spaces Docker), adaptation du déploiement vers Render, mise en place de la VM cloud et de Docker en SSH.
+- **Captures** : les captures 1, 2, 3, 5, 8 et 9 ont été générées à partir des sorties réelles des commandes et des API (et non par capture d'écran manuelle).
+
+**Notre rôle :** création des comptes (GitHub, Render, Hugging Face, Oracle, Azure), choix entre les solutions proposées (Render, VM GitHub Codespaces), vérification des résultats et relecture du rapport. L'historique Git du dépôt (commits co-signés par l'assistant) permet de retracer ces contributions.
+
 # Conclusion
 
 La migration vers un **Cloud public** répond directement aux problèmes de la PME :
