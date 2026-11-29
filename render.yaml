@@ -1,0 +1,38 @@
+# Render Blueprint : 3 microservices Docker (offre gratuite, région Frankfurt)
+# Création : dashboard Render > New > Blueprint > choisir ce dépôt > Apply.
+# Les déploiements suivants sont déclenchés par GitHub Actions (scripts/deploy_render.py).
+services:
+  - type: web
+    name: motritn-pme-catalogue
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerContext: ./catalogue
+    dockerfilePath: ./catalogue/Dockerfile
+    healthCheckPath: /health
+    autoDeploy: false
+
+  - type: web
+    name: motritn-pme-notifications
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerContext: ./notifications
+    dockerfilePath: ./notifications/Dockerfile
+    healthCheckPath: /health
+    autoDeploy: false
+
+  - type: web
+    name: motritn-pme-commandes
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerContext: ./commandes
+    dockerfilePath: ./commandes/Dockerfile
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: CATALOGUE_URL
+        value: https://motritn-pme-catalogue.onrender.com
+      - key: NOTIFICATIONS_URL
+        value: https://motritn-pme-notifications.onrender.com

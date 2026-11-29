@@ -1,7 +1,7 @@
-# Bonus C - CI/CD : tests -> build des images Docker -> déploiement sur Hugging Face Spaces
-# Secrets requis (Settings > Secrets and variables > Actions) :
-#   HF_TOKEN      : token Hugging Face avec droit "Write"
-#   HF_USERNAME   : votre nom d'utilisateur Hugging Face
+# Bonus C - CI/CD : tests -> build des images Docker -> déploiement sur Render (PaaS)
+# Secret requis (Settings > Secrets and variables > Actions) :
+#   RENDER_API_KEY : clé API Render (Account Settings > API Keys)
+# (Hugging Face Spaces Docker exige désormais un abonnement PRO ; scripts/deploy_hf.py reste disponible.)
 name: CI/CD microservices
 
 on:
@@ -42,9 +42,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install huggingface_hub
-      - name: Déployer les 3 Spaces
+      - run: pip install requests
+      - name: Déployer les 3 services sur Render
         env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          HF_USERNAME: ${{ secrets.HF_USERNAME }}
-        run: python scripts/deploy_hf.py
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+        run: python scripts/deploy_render.py
