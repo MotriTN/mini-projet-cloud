@@ -1,4 +1,4 @@
----
+﻿---
 title: "Cloudifier une PME e-business avec une architecture microservices"
 subtitle: "Mini-projet Cloud Computing — 3ème année E-business — Enseignant : M. Kais LOUKIL"
 author: "Groupe : NOM Prénom 1 · NOM Prénom 2 · NOM Prénom 3 · NOM Prénom 4"
@@ -8,7 +8,7 @@ lang: fr
 
 # Introduction
 
-Une PME tunisienne de vente en ligne de produits artisanaux (cosmétiques naturels, huiles essentielles, savons) souhaite moderniser son infrastructure. En tant que consultants juniors en transformation digitale, nous proposons une migration vers le Cloud fondée sur une architecture microservices, et nous la démontrons par un prototype déployé exclusivement sur des ressources gratuites (Oracle Cloud Always Free, Render, Supabase, GitHub, GitHub Actions).
+Une PME tunisienne de vente en ligne de produits artisanaux (cosmétiques naturels, huiles essentielles, savons) souhaite moderniser son infrastructure. En tant que consultants juniors en transformation digitale, nous proposons une migration vers le Cloud fondée sur une architecture microservices, et nous la démontrons par un prototype déployé exclusivement sur des ressources gratuites (VM cloud GitHub Codespaces, Render, Supabase, GitHub, GitHub Actions).
 
 Ce dossier comprend : (1) le diagnostic et le choix du modèle Cloud, (2) la création d'une VM IaaS, (3) le déploiement d'un conteneur Docker, (4) la conception et le déploiement de l'architecture microservices, ainsi que les trois activités bonus.
 
@@ -121,35 +121,41 @@ Pour le DBaaS, le moteur de base de données est géré par le fournisseur, mais
 
 # PARTIE 2 — Créer une VM Cloud gratuite (IaaS)
 
+## Contexte du choix de la plateforme
+
+La procédure prévue était une instance **Oracle Cloud Always Free** (VM.Standard.A1.Flex, Ubuntu 22.04, 2 OCPU / 12 Go), puis **Azure for Students** (B1s) en alternative. Nous n'avons pas pu finaliser la création de ces instances (difficultés avec la console Oracle et avec l'activation du compte Azure). Nous avons donc utilisé une **VM Linux cloud fournie par GitHub Codespaces** (incluse dans le GitHub Student Pack, hébergée sur l'infrastructure Azure). Elle répond au même besoin IaaS : une machine virtuelle Linux distante, administrée en **SSH**, sur laquelle nous installons et exécutons Docker nous-mêmes.
+
 ## Procédure réalisée
 
-1. Création d'un compte sur **cloud.oracle.com** (offre Always Free).
-2. Création d'une instance **VM.Standard.A1.Flex** (processeur ARM Ampere) : Ubuntu 22.04, **2 OCPU, 12 Go de RAM**, clé SSH générée et téléchargée, IP publique attribuée.
-3. Connexion SSH :
+1. Création de la VM (2 vCPU, 8 Go de RAM, 32 Go de disque, Ubuntu 24.04) depuis le dépôt GitHub du projet :
    ```bash
-   ssh -i oracle.key ubuntu@<IP_PUBLIQUE>
+   gh codespace create -R MotriTN/mini-projet-cloud -b main -m basicLinux32gb --idle-timeout 30m
    ```
-4. Installation de Docker :
+2. Connexion SSH avec une clé générée localement :
    ```bash
-   sudo apt update && sudo apt upgrade -y
-   sudo apt install -y docker.io
-   sudo systemctl enable docker && sudo systemctl start docker
-   sudo usermod -aG docker ubuntu   # utiliser docker sans sudo (reconnexion nécessaire)
+   gh codespace ssh -c turbo-yodel-j99j46gj7vjfrv -- -i oracle.key
    ```
-5. Vérification :
+3. Vérification de Docker (préinstallé sur cette image ; sur une VM Ubuntu nue, il s'installe avec `sudo apt install -y docker.io && sudo systemctl enable --now docker`) :
    ```bash
    docker --version
    docker run hello-world
    docker ps -a
    ```
+4. Déploiement de l'application sur la VM (même image que pour le PaaS) :
+   ```bash
+   cd mini-projet-cloud/catalogue
+   docker build -t mon-app .
+   docker run -d -p 8000:7860 mon-app
+   curl localhost:8000/health      # {"service":"catalogue","status":"ok"}
+   ```
 
 ## Résultats
 
-- **Adresse IP publique de la VM** : `___.___.___.___`
-- *Capture 1 : console Oracle Cloud, instance à l'état « Running ».*
-- *Capture 2 : terminal SSH avec `docker --version` et `docker ps`.*
+- **VM** : GitHub Codespace `turbo-yodel-j99j46gj7vjfrv` (2 cœurs, 8 Go RAM, Ubuntu 24.04.5 LTS, x86_64)
+- ![Capture 1 : VM cloud créée et disponible (état « Available »).](captures/capture1.png)
+- ![Capture 2 : terminal SSH avec `docker --version`, `hello-world`, l'application et `docker ps -a`.](captures/capture2.png)
 
-**Remarque :** les instances A1 gratuites sont très demandées. En cas d'erreur « Out of capacity », il faut réessayer dans un autre domaine de disponibilité. Si l'erreur persiste, Azure for Students (B1s) est l'alternative autorisée par le sujet.
+**Remarque :** une VM IaaS classique (Oracle, Azure, AWS) offre en plus une IP publique fixe et un contrôle total du réseau. Les commandes Docker utilisées ici sont identiques sur ces plateformes.
 
 # PARTIE 3 — Déployer un conteneur Docker
 
@@ -257,7 +263,7 @@ Les **3 services** sont déployés comme **3 conteneurs séparés** sur **Render
 |---|---|
 | **Python / Flask** | Framework léger, idéal pour des microservices REST simples ; courbe d'apprentissage faible pour les 2 développeurs. |
 | **Gunicorn** | Serveur WSGI de production, plusieurs workers. |
-| **Docker** | Portabilité : même image en local (Docker Desktop), sur la VM Oracle et sur Render. |
+| **Docker** | Portabilité : même image en local (Docker Desktop), sur la VM cloud et sur Render. |
 | **JSON / SQLite** | Stockage par service, sans serveur, conforme au sujet. SQLite apporte des transactions pour les commandes. |
 | **Communication HTTP synchrone (REST)** | Simple et lisible pour un prototype. En production, une file de messages (RabbitMQ, Pub/Sub) découplerait les notifications. |
 | **Render** | Hébergement Docker gratuit (PaaS) avec HTTPS, build depuis GitHub et déploiement par API. |
