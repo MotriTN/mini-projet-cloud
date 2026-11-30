@@ -1,27 +1,75 @@
-# Bonus B - lance les 3 microservices en une seule commande :
-#   docker compose up --build
-# Catalogue     -> http://localhost:7861
-# Commandes     -> http://localhost:7862
-# Notifications -> http://localhost:7863
+# Partie 4.2 + Bonus 1 (PostgreSQL) + Bonus 2 (volumes, variables, réseaux)
+# Lancer :   docker compose up -d --build
+# Arrêter :  docker compose down        (ajouter -v pour effacer les données)
+#
+# Catalogue     -> http://localhost:8000
+# Commandes     -> http://localhost:8001
+# Notifications -> http://localhost:8002
+# PostgreSQL    -> réseau interne uniquement (non exposé)
+
+name: pme-microservices
+
 services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-catalogue}
+      POSTGRES_USER: ${POSTGRES_USER:-pme}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pme_secret}
+    volumes:
+      - pgdata:/var/lib/postgresql/data                        # volume persistant
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro  # schéma + données initiales
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   catalogue:
     build: ./catalogue
-    ports: ["7861:7860"]
+    image: pme/catalogue:latest
+    restart: unless-stopped
+    ports: ["${CATALOGUE_PORT:-8000}:8000"]
     environment:
-      SUPABASE_URL: ${SUPABASE_URL:-}
-      SUPABASE_KEY: ${SUPABASE_KEY:-}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-pme}:${POSTGRES_PASSWORD:-pme_secret}@db:5432/${POSTGRES_DB:-catalogue}
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [frontend, backend]
 
   notifications:
     build: ./notifications
-    ports: ["7863:7860"]
+    image: pme/notifications:latest
+    restart: unless-stopped
+    ports: ["${NOTIFICATIONS_PORT:-8002}:8000"]
     environment:
       RESEND_API_KEY: ${RESEND_API_KEY:-}
+    volumes:
+      - notifications-data:/app/data
+    networks: [backend]
 
   commandes:
     build: ./commandes
-    ports: ["7862:7860"]
+    image: pme/commandes:latest
+    restart: unless-stopped
+    ports: ["${COMMANDES_PORT:-8001}:8000"]
     environment:
-      # Dans le réseau Docker, les services se joignent par leur nom
-      CATALOGUE_URL: http://catalogue:7860
-      NOTIFICATIONS_URL: http://notifications:7860
-    depends_on: [catalogue, notifications]
+      # Dans le réseau Docker, chaque service est joignable par son nom (DNS interne)
+      CATALOGUE_URL: http://catalogue:8000
+      NOTIFICATIONS_URL: http://notifications:8000
+    volumes:
+      - orders-data:/app/data
+    depends_on:
+      catalogue: { condition: service_healthy }
+      notifications: { condition: service_healthy }
+    networks: [frontend, backend]
+
+volumes:
+  pgdata:
+  orders-data:
+  notifications-data:
+
+networks:
+  frontend:   # services exposés aux clients
+  backend:    # communication interne entre services + base de données

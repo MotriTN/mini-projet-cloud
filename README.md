@@ -1,45 +1,50 @@
 # Mini-projet Cloud — Cloudifier une PME e-business (microservices)
 
-3 microservices Flask conteneurisés :
+3 microservices Flask + PostgreSQL, conteneurisés avec Docker et orchestrés par Docker Compose.
 
-| Service | Endpoint principal | Port local (compose) |
+| Service | Endpoint principal | URL locale |
 |---|---|---|
-| `catalogue/` | `GET /products` | http://localhost:7861 |
-| `commandes/` | `POST /orders` (appelle Catalogue + Notifications) | http://localhost:7862 |
-| `notifications/` | `POST /notify` | http://localhost:7863 |
+| `catalogue/` | `GET /products` | http://localhost:8000 |
+| `commandes/` | `POST /orders` (appelle Catalogue + Notifications) | http://localhost:8001 |
+| `notifications/` | `POST /notify` | http://localhost:8002 |
+| `db` | PostgreSQL 16 (interne, non exposé) | — |
 
-## Lancer en local (Docker Desktop)
+## Partie 3 : un conteneur seul
 
 ```bash
-docker compose up --build
+cd catalogue
+docker build -t mon-app .
+docker run -p 8000:8000 mon-app      # http://localhost:8000
 ```
 
-Test de la communication entre services :
+## Partie 4 : toute l'architecture
 
 ```bash
-curl -X POST http://localhost:7862/orders -H "Content-Type: application/json" -d "{\"email\":\"client@example.tn\",\"items\":[{\"product_id\":1,\"quantity\":2}]}"
-curl http://localhost:7861/products/1        # le stock est passé de 120 à 118
-curl http://localhost:7863/notifications     # l'email de confirmation est enregistré
+docker compose up -d --build
+docker ps
 ```
 
-## Tests
+Test de la communication entre services (Postman ou curl) :
 
 ```bash
-pip install flask requests pytest
+curl -X POST http://localhost:8001/orders -H "Content-Type: application/json" -d "{\"email\":\"client@example.tn\",\"items\":[{\"product_id\":1,\"quantity\":2}]}"
+curl http://localhost:8000/products/1        # le stock est passé de 120 à 118
+curl http://localhost:8002/notifications     # l'email de confirmation est enregistré
+docker compose exec db psql -U pme -d catalogue -c "SELECT id,name,stock FROM products;"
+```
+
+Arrêt : `docker compose down`. Pour tout réinitialiser, y compris les données : `docker compose down -v`.
+
+## Bonus
+- **1, PostgreSQL** : service `db` + `db/init.sql`.
+- **2, Compose avancé** : volumes `pgdata`, `orders-data` et `notifications-data` ; réseaux `frontend` et `backend` ; variables (`.env.example`) ; healthchecks.
+- **3, CI** : `.github/workflows/ci.yml` (tests pytest, build des images, test d'intégration avec Compose).
+
+## Tests unitaires
+
+```bash
+pip install -r catalogue/requirements.txt pytest
 cd catalogue && pytest -q && cd ../commandes && pytest -q && cd ../notifications && pytest -q
 ```
 
-## Déploiement sur Hugging Face Spaces
-
-- **Automatique (CI/CD)** : ajoutez les secrets GitHub `HF_TOKEN` (token Write) et `HF_USERNAME`, puis faites un `git push` sur `main`.
-- **Manuel** : `pip install huggingface_hub`, puis lancez `python scripts/deploy_hf.py` en ayant défini `HF_TOKEN` et `HF_USERNAME`.
-
-URLs : `https://<user>-pme-catalogue.hf.space`, `https://<user>-pme-commandes.hf.space`, `https://<user>-pme-notifications.hf.space`.
-
-## Bonus
-
-- **A, Supabase** : exécutez `supabase/schema.sql`, puis ajoutez `SUPABASE_URL` et `SUPABASE_KEY` aux secrets du Space catalogue.
-- **B, Docker Compose** : `docker-compose.yml`.
-- **C, CI/CD** : `.github/workflows/deploy.yml` (test → build → deploy).
-
-Le rapport complet se trouve dans `docs/rapport.docx` (source : `docs/rapport.md`, schémas dans `docs/img/`).
+Le rapport se trouve dans `docs/rapport.pdf` (source : `docs/rapport.md`, schémas dans `docs/img/`).

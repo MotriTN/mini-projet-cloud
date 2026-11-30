@@ -19,8 +19,8 @@ app = Flask(__name__)
 app.json.ensure_ascii = False
 
 DB_FILE = Path(os.getenv("DB_FILE", Path(__file__).parent / "data" / "orders.db"))
-CATALOGUE_URL = os.getenv("CATALOGUE_URL", "http://localhost:7861").rstrip("/")
-NOTIFICATIONS_URL = os.getenv("NOTIFICATIONS_URL", "http://localhost:7863").rstrip("/")
+CATALOGUE_URL = os.getenv("CATALOGUE_URL", "http://catalogue:8000").rstrip("/")
+NOTIFICATIONS_URL = os.getenv("NOTIFICATIONS_URL", "http://notifications:8000").rstrip("/")
 TIMEOUT = 15
 
 
@@ -117,4 +117,4 @@ def get_order(order_id):
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.getenv("PORT", 7860)))
+    app.run(host="0.0.0.0", port=int(os.getenv("PORT", 8000)))

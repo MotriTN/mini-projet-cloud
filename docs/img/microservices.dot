@@ -1,9 +1,16 @@
-digraph G { rankdir=LR; fontname="Helvetica"; node[fontname="Helvetica",shape=box,style="rounded,filled"]; edge[fontname="Helvetica",fontsize=10];
-label="Architecture microservices déployée"; labelloc=t; fontsize=18;
+digraph G { rankdir=LR; compound=true; fontname="Helvetica"; node[fontname="Helvetica",shape=box,style="rounded,filled",fillcolor="#ffffff"]; edge[fontname="Helvetica",fontsize=10];
+label="Prototype : microservices sur Docker Desktop (docker compose up -d)"; labelloc=t; fontsize=18;
 client[label="Client\n(navigateur / Postman)",shape=ellipse,fillcolor="#fff3e0"];
-subgraph cluster_c{label="Render (Docker) : motritn-pme-catalogue";style="rounded,filled";fillcolor="#e8f5e9"; c[label="Catalogue (Flask)\nGET /products\nGET /products/{id}\nPOST /products/{id}/reserve",fillcolor="#ffffff"]; cj[label="products.json\n(ou Supabase)",shape=cylinder,fillcolor="#ffffff"]; c->cj;}
-subgraph cluster_o{label="Render (Docker) : motritn-pme-commandes";style="rounded,filled";fillcolor="#e3f2fd"; o[label="Commandes (Flask)\nPOST /orders\nGET /orders",fillcolor="#ffffff"]; oj[label="orders.db\n(SQLite)",shape=cylinder,fillcolor="#ffffff"]; o->oj;}
-subgraph cluster_n{label="Render (Docker) : motritn-pme-notifications";style="rounded,filled";fillcolor="#fce4ec"; n[label="Notifications (Flask)\nPOST /notify\nGET /notifications",fillcolor="#ffffff"]; nj[label="notifications.json",shape=cylinder,fillcolor="#ffffff"]; n->nj;}
-sb[label="Supabase PostgreSQL\n(bonus A)",shape=cylinder,fillcolor="#e1f5fe"];
-client->o[label="1. POST /orders"]; o->c[label="2. GET /products/{id}\n3. POST /reserve"]; o->n[label="4. POST /notify"]; client->c[label="GET /products",style=dashed]; cj->sb[style=dotted,dir=none];
+subgraph cluster_host{label="Machine Windows - Docker Desktop - projet Compose « pme-microservices »";style="rounded";color="#555555";
+ subgraph cluster_front{label="réseau frontend";style="rounded,dashed";color="#2e7d32";
+  c[label="catalogue (Flask)\n:8000 → 8000\nGET /products\nGET /products/{id}\nPOST /products/{id}/reserve",fillcolor="#e8f5e9"];
+  o[label="commandes (Flask)\n:8001 → 8000\nPOST /orders\nGET /orders",fillcolor="#e3f2fd"]; }
+ n[label="notifications (Flask)\n:8002 → 8000\nPOST /notify\nGET /notifications",fillcolor="#fce4ec"];
+ db[label="db\nPostgreSQL 16\n(non exposé)",shape=cylinder,fillcolor="#e1f5fe"];
+ v1[label="volume pgdata",shape=folder,fillcolor="#f5f5f5"]; v2[label="volume orders-data\n(orders.db SQLite)",shape=folder,fillcolor="#f5f5f5"]; v3[label="volume notifications-data\n(notifications.json)",shape=folder,fillcolor="#f5f5f5"];
+ note[label="réseau backend : catalogue, commandes,\nnotifications, db (DNS interne par nom de service)",shape=note,fillcolor="#fffde7"];
+}
+client->o[label="1. POST /orders"]; client->c[label="GET /products",style=dashed];
+o->c[label="2. GET /products/{id}\n3. POST /reserve\n(http://catalogue:8000)"]; o->n[label="4. POST /notify\n(http://notifications:8000)"];
+c->db[label="SQL"]; db->v1[dir=none,style=dotted]; o->v2[dir=none,style=dotted]; n->v3[dir=none,style=dotted];
 }

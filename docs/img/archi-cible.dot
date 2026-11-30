@@ -1,14 +1,16 @@
-digraph G { rankdir=LR; fontname="Helvetica"; node[fontname="Helvetica",shape=box,style="rounded,filled",fillcolor="#ffffff"]; edge[fontname="Helvetica",fontsize=10];
-label="Architecture cible - Cloud public (PME e-business)"; labelloc=t; fontsize=18;
+digraph G { rankdir=TB; nodesep=0.3; ranksep=0.5; fontname="Helvetica"; node[fontname="Helvetica",shape=box,style="rounded,filled",fillcolor="#ffffff"]; edge[fontname="Helvetica",fontsize=10];
+label="Architecture Cloud cible - Cloud public (PME e-business)"; labelloc=t; fontsize=18;
 clients[label="Clients\n(web / mobile)",shape=ellipse,fillcolor="#fff3e0"];
 staff[label="Employés PME\n(dev, commercial, CM, compta)",shape=ellipse,fillcolor="#fff3e0"];
-subgraph cluster_paas{label="PaaS / CaaS - Render (Docker) (auto-scaling, HTTPS)";style="rounded,filled";fillcolor="#e8f5e9";
+lb[label="Load balancer + CDN\n(HTTPS, cache)",fillcolor="#fff8e1"];
+subgraph cluster_paas{label="PaaS / CaaS - conteneurs managés avec auto-scaling\n(Azure Container Apps, Google Cloud Run, AWS ECS…)";style="rounded,filled";fillcolor="#e8f5e9";
  cat[label="Service Catalogue\nGET /products"]; cmd[label="Service Commandes\nPOST /orders"]; notif[label="Service Notifications\nPOST /notify"];}
-subgraph cluster_db{label="DBaaS";style="rounded,filled";fillcolor="#e3f2fd"; sb[label="Supabase\nPostgreSQL managé\n(sauvegardes auto)",shape=cylinder];}
-subgraph cluster_iaas{label="IaaS - Oracle Cloud Always Free";style="rounded,filled";fillcolor="#ede7f6"; vm[label="VM Ubuntu 22.04 ARM\n2 OCPU / 12 Go\nDocker (admin, tests, batch)"];}
-subgraph cluster_saas{label="SaaS";style="rounded,filled";fillcolor="#fce4ec"; mail[label="Newsletter\n(Brevo / Mailchimp)"]; ana[label="Analytics\n(Google Analytics / Looker Studio)"]; office[label="Comptabilité / bureautique\n(Google Workspace, logiciel compta SaaS)"];}
-subgraph cluster_dev{label="DevOps";style="rounded,filled";fillcolor="#fffde7"; gh[label="GitHub\n(code source)"]; ga[label="GitHub Actions\nCI/CD"];}
-clients->cat[label="HTTPS"]; clients->cmd[label="HTTPS"]; cmd->cat[label="vérif. stock"]; cmd->notif[label="confirmation"];
-cat->sb; staff->mail; staff->ana; staff->office; cat->ana[style=dashed,label="données clients"];
-gh->ga; ga->cat[style=dashed,label="déploiement auto"]; ga->cmd[style=dashed]; ga->notif[style=dashed]; staff->vm[label="SSH",style=dotted]; staff->gh[style=dotted];
+subgraph cluster_db{label="DBaaS";style="rounded,filled";fillcolor="#e3f2fd"; sb[label="PostgreSQL managé\n(sauvegardes auto, réplication)",shape=cylinder];}
+subgraph cluster_faas{label="FaaS";style="rounded,filled";fillcolor="#e0f7fa"; fn[label="Fonction serverless\nenvoi d'emails"];}
+subgraph cluster_iaas{label="IaaS";style="rounded,filled";fillcolor="#ede7f6"; vm[label="VM Linux\n(tests, tâches batch)"];}
+subgraph cluster_saas{label="SaaS";style="rounded,filled";fillcolor="#fce4ec"; mail[label="Newsletter\n(Brevo / Mailchimp)"]; ana[label="Analytics\n(Google Analytics / Looker Studio)"]; office[label="Comptabilité / bureautique\n(logiciel compta SaaS, Google Workspace)"];}
+subgraph cluster_dev{label="DevOps";style="rounded,filled";fillcolor="#fffde7"; gh[label="GitHub\n(code source)"]; ga[label="GitHub Actions\nCI/CD"]; mon[label="Supervision\n(Grafana / UptimeRobot)"];}
+clients->lb[label="HTTPS"]; lb->cat; lb->cmd; cmd->cat[label="vérif. stock"]; cmd->notif[label="confirmation"]; notif->fn;
+cat->sb; cmd->sb; staff->mail; staff->ana; staff->office; sb->ana[style=dashed,label="données clients"];
+gh->ga; ga->cat[style=dashed,label="déploiement"]; ga->cmd[style=dashed]; ga->notif[style=dashed]; mon->lb[style=dotted,dir=back]; staff->vm[style=dotted,label="SSH"]; staff->gh[style=dotted];
 }

@@ -14,7 +14,7 @@ def client(tmp_path, monkeypatch):
     f = tmp_path / "products.json"
     shutil.copy(Path(catalogue.__file__).parent / "data" / "products.json", f)
     monkeypatch.setattr(catalogue, "DATA_FILE", f)
-    monkeypatch.setattr(catalogue, "SUPABASE_URL", "")
+    monkeypatch.setattr(catalogue, "DATABASE_URL", "")
     return catalogue.app.test_client()
 
 
