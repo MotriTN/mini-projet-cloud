@@ -12,6 +12,54 @@ Une PME tunisienne de vente en ligne de produits artisanaux (cosmétiques nature
 
 Ce dossier comprend : (1) le diagnostic et la stratégie Cloud, (2) la mise en place de l'environnement Docker, (3) le développement d'une application conteneurisée, (4) l'architecture microservices orchestrée par Docker Compose, ainsi que les trois activités bonus. En annexe, nous présentons aussi le déploiement Cloud réel réalisé avant la mise à jour du sujet (VM GitHub Codespaces et plateforme Render).
 
+# Synthèse {#synthese .synthese}
+
+::: {.problem}
+**Le problème.** Le site de la PME repose sur un serveur physique unique : il plante lors des pics de trafic (Ramadan, fêtes), une panne a déjà fait perdre des données, les newsletters sont envoyées à la main et aucune supervision n'alerte l'équipe en cas d'incident.
+:::
+
+::: {.reco}
+**Notre recommandation : le Cloud public.** Il apporte l'élasticité pour les pics, des bases managées sauvegardées automatiquement, des SaaS pour les newsletters et l'analyse client, et un modèle OPEX adapté au budget d'une PME de 2 développeurs, sans administrateur système.
+:::
+
+**Ce que nous avons construit.** Un prototype de l'architecture cible : trois microservices Flask (Catalogue, Commandes, Notifications), chacun avec son Dockerfile, son API REST et sa propre persistance, plus une base PostgreSQL. Le tout est orchestré par Docker Compose (réseaux `frontend` / `backend`, volumes persistants, variables d'environnement, healthchecks) et testé automatiquement par GitHub Actions.
+
+**Chiffres clés vérifiés.**
+
+::: {.kpis}
+- **4** conteneurs « healthy » (3 services + PostgreSQL)
+- **3** microservices indépendants
+- **11** tests unitaires réussis
+- **120 → 118** stock après une commande de 2 savons
+- **CI verte** : 3 jobs de tests + build et intégration
+:::
+
+::: {.callout}
+**À retenir.** Une commande `POST /orders` renvoie `201` avec `notified: true` : le service Commandes a interrogé le Catalogue, réservé le stock dans PostgreSQL et déclenché la notification. Les données survivent à `docker compose down` / `up`, et la base n'est pas exposée sur l'hôte.
+:::
+
+# Matrice de conformité {#matrice}
+
+Ce tableau relie chaque exigence du sujet à ce qui a été réalisé et à sa preuve (numéro de capture ou chemin dans le dépôt).
+
+| Exigence du sujet | Réalisation | Preuve |
+|---|---|---|
+| **P1** — Diagnostic, modèle de déploiement, modèles de service | Limites, besoins, comparaison public / privé / hybride, recommandation, répartition des responsabilités | Partie 1 ; `docs/img/archi-cible.png` |
+| **P2** — Installer Docker Desktop | Docker Desktop (WSL 2), moteur en fonctionnement | Capture 1 |
+| **P2** — `docker --version`, `docker run hello-world` | Commandes exécutées, *Hello from Docker!* | Capture 2 |
+| **P2** — Dépôt GitHub | Code versionné et poussé sur `main` | `github.com/MotriTN/mini-projet-cloud` |
+| **P3** — Application conteneurisée | API Flask « Catalogue » (`GET /products` + page web) | `catalogue/app.py` |
+| **P3** — Dockerfile commenté | Image slim, utilisateur non-root, healthcheck, Gunicorn | `catalogue/Dockerfile` |
+| **P3** — `docker build` / `docker run` | Build réussi, application sur http://localhost:8000 | Captures 3 et 4 |
+| **P4** — Conception (≥ 3 services, API REST, persistance propre) | Catalogue, Commandes, Notifications ; *database per service* | §4.1 ; `docs/img/microservices.png` |
+| **P4** — Orchestration Docker Compose | 4 conteneurs « healthy », dépendances par healthcheck | `docker-compose.yml` ; Captures 5 et 8 |
+| **P4** — Communication entre services | `POST /orders` → 201, stock 120 → 118, notification | Captures 6 et 7 ; §4.4 |
+| **P4** — Justification des choix | Tableau des choix techniques | §4.3 |
+| **Bonus 1** — PostgreSQL conteneurisé | Service `db`, `init.sql`, `/health` → `"storage": "postgresql"` | `db/init.sql` ; Capture 9 |
+| **Bonus 2** — Compose avancé | Volumes, variables, réseaux `frontend` / `backend`, healthchecks | `docker-compose.yml`, `.env.example` ; Capture 10 |
+| **Bonus 3** — CI GitHub Actions | 3 jobs de tests + build et intégration, exécution verte | `.github/workflows/ci.yml` ; Capture 11 |
+| **Vidéo** — Démonstration de 5 à 10 min | Plan minuté de la démonstration | Section « Vidéo de démonstration » |
+
 # PARTIE 1 — Diagnostic et choix du modèle Cloud
 
 ## 1.1 Analyse de la situation actuelle
@@ -81,6 +129,10 @@ Nous recommandons le **Cloud public**, pour les raisons suivantes :
 - **Fiabilité des données** : les bases managées (DBaaS) offrent des sauvegardes automatiques, ce qui évite de reproduire la perte de données subie.
 
 Le cloud hybride pourrait être envisagé plus tard si la PME devait conserver des données réglementées sur site, mais ce n'est pas le cas aujourd'hui.
+
+::: {.callout}
+**À retenir.** Le Cloud public est le seul modèle qui règle à la fois les pics de trafic (élasticité), la perte de données (DBaaS sauvegardé) et le manque de compétences internes (services managés), sans investissement initial.
+:::
 
 ### Schéma d'architecture cible
 
@@ -259,6 +311,10 @@ Réponse :
 
 Après la commande, `GET http://localhost:8000/products/1` indique un stock passé de 120 à **118**, et `GET http://localhost:8002/notifications` contient l'email de confirmation. Les trois services ont donc communiqué.
 
+::: {.callout}
+**À retenir.** Les services ne partagent aucune base : ils communiquent uniquement par leurs API REST, en s'adressant les uns aux autres par leur nom de service (DNS interne de Docker).
+:::
+
 ## 4.2 Déploiement avec Docker Compose
 
 Le fichier `docker-compose.yml` décrit toute la pile (4 conteneurs). On la lance avec :
@@ -299,6 +355,23 @@ Points clés :
 | **Healthchecks** | Supervision de base intégrée à Docker, qui répond au problème « absence de supervision ». |
 
 **Du prototype au Cloud :** les mêmes images peuvent être envoyées sur un registre (Docker Hub, GitHub Container Registry), puis déployées telles quelles sur un service de conteneurs managé (Azure Container Apps, Google Cloud Run). PostgreSQL serait alors remplacé par une offre DBaaS. C'est l'architecture cible de la Partie 1.
+
+## 4.4 Scénarios de test et résilience {#scenarios}
+
+Chaque scénario ci-dessous est confirmé par le code de `commandes/app.py` et, sauf mention contraire, par un test automatisé.
+
+| # | Scénario | Requête ou condition | Résultat attendu | Preuve |
+|---|---|---|---|---|
+| 1 | Commande nominale | produit 1, quantité 2 | **201**, `status: "confirmée"`, `notified: true` ; stock 120 → 118 ; notification journalisée | `test_create_order_calls_catalogue_and_notifies` ; test d'intégration de la CI ; Captures 6 et 7 |
+| 2 | Rupture de stock | produit 6 (néroli, stock 0) | **409** « Stock insuffisant » ; rien n'est réservé | `test_out_of_stock` ; `test_reserve_out_of_stock` (Catalogue) |
+| 3 | Produit inconnu | produit 99 | **404** « Produit 99 introuvable » | `test_unknown_product` |
+| 4 | Requête incomplète | corps vide | **400** « Champs requis » | `test_validation` |
+| 5 | Catalogue indisponible | Catalogue arrêté | **503** « Service Catalogue indisponible » ; aucune commande créée | Code : `except requests.RequestException` (non couvert par les 11 tests) |
+| 6 | Notifications indisponible | Notifications arrêté | **201** : commande enregistrée avec `notified: false` | Code : bloc « Notification » (non couvert par les 11 tests) |
+
+::: {.callout}
+**À retenir.** Une panne d'un service secondaire ne bloque pas la vente : si les notifications tombent, la commande est tout de même enregistrée et pourra être notifiée plus tard. Une panne du Catalogue est signalée proprement (503) au lieu de produire une erreur opaque.
+:::
 
 # Activités bonus
 
