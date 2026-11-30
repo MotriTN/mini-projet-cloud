@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PME artisanale vers le Cloud</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clair, posé, pédagogique — une présentation de projet en 2 minutes
+   IDEA: le carreau de zellige d'une boutique tunisienne, qui encadre un schéma technique vivant
+   PICTURE: le schéma d'architecture, cliquable, où l'on rejoue une commande
+   COLOUR and TYPE: olive dominant, sable, terracotta en accent (charte du rapport) ; Lora + Inter
+   LAYOUT: bandes pleine largeur ; héro, douleurs → remèdes, schéma + panneau, pile, preuves */
+:root{color-scheme:light dark;
+--bg:light-dark(#FBF7F0,#141A11);--bg2:light-dark(#F4EBDD,#1C2417);--card:light-dark(#fff,#212B1B);
+--ink:light-dark(#22261E,#ECE7DA);--muted:light-dark(#5E6355,#AEB3A2);--rule:light-dark(#DCD3C2,#36422E);
+--olive:light-dark(#2F4A26,#A9C27A);--olive2:light-dark(#6B7F3A,#8AA35A);--deep:light-dark(#23361C,#0E140B);
+--terra:light-dark(#B5542D,#E58A5F);--gold:#C99A2E;--node:light-dark(#fff,#253020);--edge:light-dark(#C9BDA6,#4A5940)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Lora,Georgia,serif;line-height:1.1;text-wrap:balance;margin:0}
+h2{font-size:clamp(26px,3.4vw,36px);color:var(--olive);margin-bottom:10px}
+h3{font-size:19px}
+p{margin:0 0 12px}
+a{color:var(--terra)}
+code{font:14px/1.4 ui-monospace,"DejaVu Sans Mono",monospace;background:var(--bg2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.band{padding:clamp(36px,5vw,72px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.lead{color:var(--muted);max-width:66ch}
+
+/* Héro */
+.hero{background:var(--deep);color:#F4EBDD;position:relative;overflow:hidden;padding-bottom:0}
+.hero .tile{position:absolute;inset:0;width:100%;height:100%;opacity:.22;pointer-events:none}
+.hero .wrap{position:relative;display:grid;gap:28px}
+.hero .kick{font-size:14px;color:#E3C27A;font-weight:600;margin:0}
+.hero h1{font-size:clamp(34px,5.4vw,54px);color:#fff;max-width:20ch}
+.hero .prob{font-size:clamp(17px,1.8vw,20px);max-width:58ch;color:#E8E1D0;margin:0}
+.sol{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;background:#F4EBDD;color:#22261E;border-radius:14px 14px 0 0;padding:22px clamp(18px,3vw,32px);max-width:860px}
+.sol b{color:#2F4A26}
+.sol .mark{width:44px;height:44px;border-radius:50%;background:#B5542D;display:grid;place-items:center;color:#fff;font:700 20px Lora,serif}
+.stripe{height:6px;background:linear-gradient(90deg,#B5542D 0 33%,#C99A2E 33% 66%,#6B7F3A 66%)}
+
+/* Douleurs */
+.pains{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px;margin-top:22px}
+.pain{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:20px;display:grid;gap:10px;grid-template-rows:auto auto 1fr}
+.pain .bad{font-weight:600;color:var(--terra);display:flex;gap:8px;align-items:baseline}
+.pain .bad::before{content:"✕";font-size:13px}
+.pain .good{color:var(--ink)}
+.pain .good b{color:var(--olive)}
+.pain .proto{font-size:14px;color:var(--muted);border-top:1px dashed var(--rule);padding-top:10px;align-self:end}
+
+/* Architecture */
+.arch{background:var(--bg2)}
+.archgrid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px;margin-top:20px;align-items:start}
+.fig{position:relative;background:var(--card);border:1px solid var(--rule);border-radius:16px;min-height:380px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.node{cursor:pointer}
+.node rect{fill:var(--node);stroke:var(--edge);stroke-width:1.5;transition:stroke .2s,fill .2s}
+.node:hover rect,.node:focus-visible rect{stroke:var(--terra)}
+.node.on rect{stroke:var(--terra);stroke-width:3}
+.node.lit rect{fill:light-dark(#F8E6DC,#3A2A1F);stroke:var(--terra);stroke-width:3}
+.node:focus{outline:none}
+.node text{fill:var(--ink);font:600 15px Inter,sans-serif;pointer-events:none}
+.node text.s{font:500 12.5px Inter,sans-serif;fill:var(--muted)}
+.edge{stroke:var(--edge);stroke-width:2.5;fill:none}
+.edge.lit{stroke:var(--terra);stroke-width:4}
+.dot{fill:var(--terra)}
+.panel{background:var(--card);border:1px solid var(--rule);border-radius:16px;padding:22px;min-height:380px}
+.panel h3{color:var(--olive);margin-bottom:6px}
+.panel dl{margin:12px 0 0;display:grid;gap:10px}
+.panel dt{font-size:13px;color:var(--muted);font-weight:600}
+.panel dd{margin:2px 0 0}
+.panel ul{margin:4px 0 0;padding-left:18px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--bg2);color:var(--olive);margin-bottom:8px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--olive);background:var(--olive);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--olive)}
+button:focus-visible,.node:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.steps{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:10px;opacity:.45;transition:opacity .3s}
+.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--bg2);display:grid;place-items:center;font:700 13px Inter;color:var(--olive)}
+.steps li.done{opacity:1}
+.steps li.now{opacity:1}
+.steps li.now::before{background:var(--terra);color:#fff}
+.steps small{display:block;color:var(--muted);font-size:13.5px}
+.stock{display:flex;align-items:baseline;gap:10px;margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--bg2)}
+.stock b{font:700 30px/1 Lora,serif;color:var(--terra);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hint{font-size:14px;color:var(--muted);margin-top:10px}
+
+/* Pile + preuves */
+.stack-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin-top:18px}
+.tech{border-left:4px solid var(--olive2);padding:6px 0 6px 14px}
+.tech b{display:block;font-size:17px}
+.tech span{font-size:14px;color:var(--muted)}
+.proofs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-top:20px}
+.proof{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:20px}
+.proof .big{font:700 clamp(34px,4vw,44px)/1 Lora,serif;color:var(--olive);margin-bottom:8px;white-space:nowrap}
+.proof p{margin:0;color:var(--muted);font-size:15px}
+table{width:100%;border-collapse:collapse;margin-top:18px;font-size:15px;background:var(--card);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{background:var(--olive);color:var(--bg);font-weight:600}
+td:nth-child(2){white-space:nowrap;font-weight:700;color:var(--terra)}
+.cta{background:var(--deep);color:#F4EBDD;text-align:left}
+.cta h2{color:#fff}
+.cta a.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:12px;background:#C99A2E;color:#1C2417;font-weight:700;text-decoration:none;margin-top:8px}
+.cta p{color:#D9D2C0}
+.foot{font-size:14px;color:#AEB3A2;margin-top:22px}
+@media(max-width:860px){.archgrid{grid-template-columns:1fr}.panel{min-height:0}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted);font-weight:600;font-size:12.5px}.fig{min-height:560px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+  <svg class="tile" aria-hidden="true"><defs><pattern id="z" width="96" height="96" patternUnits="userSpaceOnUse"><g transform="translate(48 48)"><rect x="-26" y="-26" width="52" height="52" fill="#B5542D"/><rect x="-26" y="-26" width="52" height="52" fill="#B5542D" transform="rotate(45)"/><rect x="-16" y="-16" width="32" height="32" fill="#F4EBDD"/><rect x="-16" y="-16" width="32" height="32" fill="#F4EBDD" transform="rotate(45)"/><circle r="8" fill="#C99A2E"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#z)"/></svg>
+  <div class="wrap">
+    <p class="kick">Mini-projet Cloud Computing · 3e année E-business · TRIGUI Mohamed</p>
+    <h1>Cloudifier une PME tunisienne de cosmétiques artisanaux</h1>
+    <p class="prob">Savons à l'huile d'olive, huiles essentielles, ghassoul : la boutique en ligne tourne sur un seul serveur physique, qui tombe aux moments où elle vend le plus.</p>
+    <div class="sol"><span class="mark">→</span><p style="margin:0"><b>La solution :</b> passer au <b>Cloud public</b> et découper l'application en <b>microservices conteneurisés</b>. Nous l'avons prouvé avec un prototype de 3 services Flask et une base PostgreSQL, orchestrés par Docker Compose et testés par GitHub Actions.</p></div>
+  </div>
+</header>
+<div class="stripe"></div>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Quatre problèmes, quatre remèdes</h2>
+    <p class="lead">Chaque douleur de la PME trouve sa réponse dans la stratégie Cloud, et une brique du prototype la démontre déjà.</p>
+    <div class="pains" id="pains"></div>
+  </div>
+</section>
+
+<section class="band arch" id="architecture">
+  <div class="wrap">
+    <h2>L'architecture, et une commande en direct</h2>
+    <p class="lead">Touchez un service pour voir son rôle, ses endpoints, son port et sa persistance. Ou rejouez une commande de 2 savons à l'huile d'olive.</p>
+    <div class="archgrid">
+      <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Schéma : client, commandes, catalogue, PostgreSQL, notifications"></svg></div>
+      <div class="panel" id="panel" aria-live="polite"></div>
+    </div>
+    <div class="controls">
+      <button id="play">▶ Rejouer une commande</button>
+      <button id="next" class="ghost">Étape suivante</button>
+      <button id="reset" class="ghost">Réinitialiser</button>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Ce qui résiste aux pannes</h2>
+    <p class="lead">Les cas d'erreur sont prévus dans le code du service Commandes.</p>
+    <table class="stack">
+      <thead><tr><th>Situation</th><th>Réponse</th><th>Ce qui se passe</th></tr></thead>
+      <tbody id="resil"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="band arch">
+  <div class="wrap">
+    <h2>La pile technique</h2>
+    <div class="stack-list" id="stack"></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Les preuves</h2>
+    <div class="proofs">
+      <div class="proof"><div class="big">11 tests</div><p>Tests unitaires réussis : 5 Catalogue, 4 Commandes, 2 Notifications.</p></div>
+      <div class="proof"><div class="big">CI verte</div><p>GitHub Actions : 3 jobs de tests, puis build des images et test d'intégration d'une vraie commande.</p></div>
+      <div class="proof"><div class="big">4 / 4</div><p>Conteneurs « healthy » : catalogue, commandes, notifications et db.</p></div>
+      <div class="proof"><div class="big">down → up</div><p>Commandes et stock survivent à l'arrêt de la pile grâce aux volumes <code>pgdata</code>, <code>orders-data</code>, <code>notifications-data</code>.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band cta">
+  <div class="wrap">
+    <h2>Le code est ouvert</h2>
+    <p>Dockerfiles, <code>docker-compose.yml</code>, tests, workflow CI et rapport complet.</p>
+    <a class="btn" href="https://github.com/MotriTN/mini-projet-cloud">Voir le dépôt GitHub</a>
+    <p class="foot">github.com/MotriTN/mini-projet-cloud · Enseignant : M. Kais LOUKIL · Novembre 2026</p>
+  </div>
+</section>
+
+<script>
+{
+const pains=[
+ ["Le site plante pendant les pics du Ramadan","<b>Élasticité du Cloud public</b> : on ajoute des instances pendant les pics, on les retire ensuite.","Prototype : services indépendants en conteneurs, prêts pour un service de conteneurs managé."],
+ ["Des données perdues lors d'une panne","<b>Base managée (DBaaS)</b> avec sauvegardes automatiques.","Prototype : PostgreSQL sur volume persistant ; les données survivent à down / up."],
+ ["Des newsletters envoyées à la main","<b>SaaS d'emailing</b> (Brevo, Mailchimp) pour le community manager.","Prototype : le service Notifications envoie l'email de confirmation de chaque commande."],
+ ["Aucune supervision","<b>Supervision SaaS</b> (Grafana Cloud, UptimeRobot) avec alertes.","Prototype : un /health par service et des healthchecks Docker."]];
+document.getElementById('pains').innerHTML=pains.map(p=>`<article class="pain"><div class="bad">${p[0]}</div><div class="good">${p[1]}</div><div class="proto">${p[2]}</div></article>`).join('');
+
+const resil=[["Commande normale","201","Stock réservé, commande enregistrée, notified: true"],["Produit en rupture (néroli, stock 0)","409","Stock insuffisant : rien n'est réservé"],["Produit inconnu","404","Produit introuvable"],["Catalogue arrêté","503","Service Catalogue indisponible : aucune commande créée"],["Notifications arrêté","201","La vente passe quand même, avec notified: false"]];
+document.getElementById('resil').innerHTML=resil.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+
+const stack=[["Docker","une image par service"],["Docker Compose","4 conteneurs, réseaux, volumes"],["Flask","3 API REST en Python"],["PostgreSQL","stock du Catalogue"],["SQLite","commandes"],["GitHub Actions","tests + intégration"]];
+document.getElementById('stack').innerHTML=stack.map(s=>`<div class="tech"><b>${s[0]}</b><span>${s[1]}</span></div>`).join('');
+
+const S={
+ client:{t:"Client",s:"navigateur / Postman",role:"Passe la commande par HTTP.",ep:["POST http://localhost:8001/orders"],port:"—",db:"—"},
+ commandes:{t:"Commandes",s:"Flask · :8001",role:"Reçoit la commande, vérifie le stock auprès du Catalogue, le réserve, enregistre la commande puis demande la notification.",ep:["POST /orders","GET /orders","GET /orders/{id}","GET /health"],port:"8001 (réseaux frontend + backend)",db:"SQLite orders.db, volume orders-data"},
+ catalogue:{t:"Catalogue",s:"Flask · :8000",role:"Gère les produits et le stock. La réservation est une requête SQL atomique : deux commandes ne peuvent pas vendre le même article.",ep:["GET /products","GET /products/{id}","POST /products/{id}/reserve","GET /health"],port:"8000 (réseaux frontend + backend)",db:"PostgreSQL (conteneur db)"},
+ notifications:{t:"Notifications",s:"Flask · :8002",role:"Journalise l'email de confirmation (envoi réel via une API si une clé est fournie).",ep:["POST /notify","GET /notifications","GET /health"],port:"8002 (réseau backend)",db:"notifications.json, volume notifications-data"},
+ db:{t:"PostgreSQL",s:"stock : 120",role:"Base de données du Catalogue, initialisée par db/init.sql. Seul le Catalogue s'y connecte.",ep:["port 5432, interne"],port:"non exposé sur l'hôte (réseau backend uniquement)",db:"volume pgdata"}};
+const E=[["client","commandes"],["commandes","catalogue"],["catalogue","db"],["commandes","notifications"]];
+const L={wide:{vb:[820,360],n:{client:[20,145],commandes:[235,145],catalogue:[450,45],notifications:[450,245],db:[650,45]}},
+ tall:{vb:[360,560],n:{client:[105,20],commandes:[105,150],catalogue:[15,290],notifications:[195,290],db:[15,440]}}};
+const W=150,H=72;
+const steps=[
+ ["client","commandes","POST /orders","{email, items: [{product_id: 1, quantity: 2}]}",null],
+ ["commandes","catalogue","GET /products/1","Le produit existe, stock 120 ≥ 2.",null],
+ ["commandes","catalogue","POST /products/1/reserve","Réservation de 2 unités.",null],
+ ["catalogue","db","UPDATE … WHERE stock >= 2","Mise à jour atomique : stock 120 → 118.",118],
+ ["commandes","notifications","POST /notify","Email de confirmation journalisé.",null],
+ ["commandes","client","201 Created","total 17.0 TND, status « confirmée », notified: true",null]];
+const svg=document.getElementById('svg'),fig=document.getElementById('fig'),panel=document.getElementById('panel');
+let lay='wide',sel='commandes',step=-1,stock=120,timer=null,anim=null;
+const c=k=>{const[x,y]=L[lay].n[k];return[x+W/2,y+H/2]};
+function draw(){
+ lay=fig.clientWidth<560?'tall':'wide';
+ const[vw,vh]=L[lay].vb;svg.setAttribute('viewBox',`0 0 ${vw} ${vh}`);
+ const cur=steps[step];
+ const lit=(a,b)=>cur&&((cur[0]==a&&cur[1]==b)||(cur[0]==b&&cur[1]==a));
+ let h=E.map(([a,b])=>{const[x1,y1]=c(a),[x2,y2]=c(b);return`<line class="edge${lit(a,b)?' lit':''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`}).join('');
+ h+=`<circle id="dot" class="dot" r="9" cx="-50" cy="-50"/>`;
+ h+=Object.keys(S).map(k=>{const[x,y]=L[lay].n[k];const sub=k=='db'?`stock : ${stock}`:S[k].s;
+  const on=cur&&(cur[0]==k||cur[1]==k);
+  return`<g class="node${k==sel&&step<0?' on':''}${on?' lit':''}" data-k="${k}" tabindex="0" role="button" aria-label="${S[k].t}"><rect x="${x}" y="${y}" width="${W}" height="${H}" rx="12"/><text x="${x+16}" y="${y+30}">${S[k].t}</text><text class="s" x="${x+16}" y="${y+52}">${sub}</text></g>`}).join('');
+ svg.innerHTML=h;
+}
+function info(){
+ const s=S[sel];
+ panel.innerHTML=`<span class="tag">Service</span><h3>${s.t}</h3><p>${s.role}</p><dl><div><dt>Endpoints</dt><dd><ul>${s.ep.map(e=>`<li><code>${e}</code></li>`).join('')}</ul></dd></div><div><dt>Port</dt><dd>${s.port}</dd></div><div><dt>Persistance</dt><dd>${s.db}</dd></div></dl><p class="hint">Astuce : chaque service a son propre stockage (database per service).</p>`;
+}
+function walk(){
+ panel.innerHTML=`<span class="tag">Parcours d'une commande</span><h3>2 savons à l'huile d'olive</h3><ol class="steps">${steps.map((s,i)=>`<li class="${i<step?'done':i==step?'now':''}"><div><code>${s[2]}</code><small>${s[3]}</small></div></li>`).join('')}</ol><div class="stock"><span>Stock du produit 1</span><b>${step>=3?'120 → 118':'120'}</b></div>`;
+}
+function fly(a,b){
+ cancelAnimationFrame(anim);const d=document.getElementById('dot');if(!d)return;
+ const[x1,y1]=c(a),[x2,y2]=c(b);
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){d.setAttribute('cx',x2);d.setAttribute('cy',y2);return}
+ const t0=performance.now();
+ const f=t=>{const p=Math.min(1,(t-t0)/700),e=p<.5?2*p*p:1-(-2*p+2)**2/2;d.setAttribute('cx',x1+(x2-x1)*e);d.setAttribute('cy',y1+(y2-y1)*e);if(p<1)anim=requestAnimationFrame(f)};
+ anim=requestAnimationFrame(f);
+}
+function go(i){
+ step=i;if(steps[i][4])stock=steps[i][4];
+ draw();walk();fly(steps[i][0],steps[i][1]);
+ document.getElementById('next').disabled=i>=steps.length-1;
+}
+function reset(){clearInterval(timer);timer=null;step=-1;stock=120;draw();info();document.getElementById('next').disabled=false}
+svg.addEventListener('click',e=>{const g=e.target.closest('.node');if(!g)return;clearInterval(timer);timer=null;step=-1;sel=g.dataset.k;draw();info()});
+svg.addEventListener('keydown',e=>{if(e.key!='Enter'&&e.key!=' ')return;const g=e.target.closest('.node');if(!g)return;e.preventDefault();step=-1;sel=g.dataset.k;draw();info();svg.querySelector(`[data-k="${sel}"]`)?.focus()});
+document.getElementById('play').addEventListener('click',()=>{reset();let i=0;go(0);timer=setInterval(()=>{i++;if(i>=steps.length){clearInterval(timer);timer=null;return}go(i)},1600)});
+document.getElementById('next').addEventListener('click',()=>{clearInterval(timer);timer=null;if(step<0)stock=120;go(Math.min(step+1,steps.length-1))});
+document.getElementById('reset').addEventListener('click',reset);
+const ro=new ResizeObserver(()=>{const l=fig.clientWidth<560?'tall':'wide';if(l!==lay||!svg.innerHTML)draw()});ro.observe(fig);
+draw();info();
+}
+</script>
+</body>
+</html>
