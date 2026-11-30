@@ -122,7 +122,6 @@ Légende : **C** = Client (la PME), **F** = Fournisseur Cloud.
 
 Pour le DBaaS, le moteur de base de données est géré par le fournisseur, mais le schéma, les requêtes et les règles d'accès (RLS) restent sous la responsabilité de la PME.
 
-
 # PARTIE 2 — Mise en place de l'environnement Docker
 
 ## Installation et vérification
@@ -155,8 +154,10 @@ Pour le DBaaS, le moteur de base de données est géré par le fournisseur, mais
 
 ## Livrables
 
-- *Capture 1 : Docker Desktop avec le moteur en fonctionnement (et les conteneurs du projet).*
-- *Capture 2 : terminal avec `docker --version` et `docker run hello-world`.*
+![Capture 1 : Docker Desktop avec le moteur en fonctionnement (et les conteneurs du projet).](captures/capture1.png)
+
+![Capture 2 : terminal avec `docker --version` et `docker run hello-world`.](captures/capture2.png)
+
 - **Dépôt GitHub** : `https://github.com/MotriTN/mini-projet-cloud`
 
 # PARTIE 3 — Développer une application Docker
@@ -203,8 +204,10 @@ Vérification : **http://localhost:8000** affiche le tableau des produits, et **
 ## Livrables
 
 - Code source : `catalogue/app.py` ; Dockerfile : `catalogue/Dockerfile`.
-- *Capture 3 : sortie de `docker build -t mon-app .` (build réussi).*
-- *Capture 4 : application dans le navigateur sur http://localhost:8000.*
+
+![Capture 3 : sortie de `docker build -t mon-app .` (build réussi).](captures/capture3.png)
+
+![Capture 4 : application dans le navigateur sur http://localhost:8000.](captures/capture4.png)
 
 # PARTIE 4 — Architecture microservices
 
@@ -273,10 +276,13 @@ Points clés :
 
 ## Livrables
 
-- *Capture 5 : `docker ps` montrant les 4 conteneurs « Up (healthy) ».*
-- *Capture 6 : Postman, `POST /orders` → réponse 201 avec `notified: true`.*
-- *Capture 7 : stock décrémenté (`/products/1`) et `/notifications` : preuve de la communication.*
-- *Capture 8 : Docker Desktop, onglet Containers, projet `pme-microservices`.*
+![Capture 5 : `docker ps` montrant les 4 conteneurs « Up (healthy) ».](captures/capture5.png)
+
+![Capture 6 : `curl -i -X POST /orders` → réponse 201 avec `notified: true`.](captures/capture6.png)
+
+![Capture 7 : stock décrémenté de 120 à 118 (`/products/1`) : preuve de la communication.](captures/capture7.png)
+
+![Capture 8 : Docker Desktop, onglet Containers, projet `pme-microservices`.](captures/capture8.png)
 
 ## 4.3 Justification des choix techniques
 
@@ -306,7 +312,7 @@ Points clés :
   docker compose exec db psql -U pme -d catalogue -c "SELECT id, name, stock FROM products;"
   ```
 
-*Capture 9 : résultat de la requête `psql` et `/health` du catalogue.*
+![Capture 9 : résultat de la requête `psql` et `/health` du catalogue.](captures/capture9.png)
 
 ## Bonus 2 — Docker Compose avancé
 
@@ -319,7 +325,7 @@ Points clés :
 
 Démonstration de la persistance : passer une commande, exécuter `docker compose down` puis `docker compose up -d`. La commande et le stock modifié sont toujours présents.
 
-*Capture 10 : `docker volume ls` et `docker network ls`.*
+![Capture 10 : `docker volume ls` et `docker network ls`.](captures/capture10.png)
 
 ## Bonus 3 — CI avec GitHub Actions
 
@@ -328,7 +334,7 @@ Le workflow `.github/workflows/ci.yml` s'exécute à chaque `push` et `pull requ
 1. **tests** : `pytest` pour chaque service (matrice de 3 jobs, 11 tests unitaires).
 2. **build-and-integration** : `docker compose build` construit les images, `docker compose up -d --wait` lance la pile complète avec PostgreSQL, puis un **test d'intégration** passe une commande réelle. Il vérifie `notified: true`, la baisse du stock à 118 et la présence de la notification.
 
-*Capture 11 : exécution réussie (verte) dans l'onglet Actions du dépôt.*
+![Capture 11 : exécution réussie (verte) dans l'onglet Actions du dépôt.](captures/capture11.png)
 
 # Vidéo de démonstration (plan, 5 à 10 minutes)
 
