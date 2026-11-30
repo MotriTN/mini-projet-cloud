@@ -1,7 +1,7 @@
 """Service Notifications - envoie les emails de confirmation (POST /notify).
 
 Par défaut, l'email est simulé et journalisé dans data/notifications.json
-(les Spaces gratuits bloquent le SMTP). Si RESEND_API_KEY est définie,
+(aucun serveur SMTP en local). Si RESEND_API_KEY est définie,
 l'email est réellement envoyé via l'API HTTP de Resend (offre gratuite).
 """
 import json
@@ -69,4 +69,4 @@ def list_notifications():
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.getenv("PORT", 7860)))
+    app.run(host="0.0.0.0", port=int(os.getenv("PORT", 8000)))

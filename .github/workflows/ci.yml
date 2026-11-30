@@ -1,0 +1,46 @@
+# Bonus 3 - CI : tests automatiques + construction des images Docker + test d'intégration
+name: CI microservices
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [catalogue, commandes, notifications]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r ${{ matrix.service }}/requirements.txt pytest
+      - run: pytest -q ${{ matrix.service }}/tests
+
+  build-and-integration:
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construire les images Docker
+        run: docker compose build
+      - name: Lancer la stack (PostgreSQL + 3 services)
+        run: docker compose up -d --wait
+      - name: Test de communication entre microservices
+        run: |
+          curl -fsS http://localhost:8000/products
+          curl -fsS -X POST http://localhost:8001/orders \
+               -H "Content-Type: application/json" \
+               -d '{"email":"ci@example.tn","items":[{"product_id":1,"quantity":2}]}' | tee order.json
+          grep -q '"notified":true' order.json
+          curl -fsS http://localhost:8000/products/1 | grep -q '"stock":118'
+          curl -fsS http://localhost:8002/notifications | grep -q 'ci@example.tn'
+      - name: Logs en cas d'échec
+        if: failure()
+        run: docker compose logs
+      - run: docker compose down -v
+        if: always()

@@ -1,15 +1,3 @@
----
-title: Catalogue Service
-emoji: 🌿
-colorFrom: green
-colorTo: yellow
-sdk: docker
-app_port: 7860
-pinned: false
----
-
 # Service Catalogue
-
-Gère la liste des produits (GET /products).
-
-Microservice Flask conteneurisé (Docker), partie du mini-projet *Cloudifier une PME e-business*.
+Gère les produits : `GET /products`, `GET /products/{id}`, `POST /products/{id}/reserve`, `GET /health`.
+Persistance : PostgreSQL si `DATABASE_URL` est définie, sinon `data/products.json`.
